@@ -38,6 +38,14 @@
       "fit": "1950-01 to 2025-12",
       "resid_sd": 0.1081,
       "resid_lag1": 0.528
+    },
+    "dcent_i": {
+      "beta": 0.1606,
+      "beta_se_ar1": 0.0114,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1061,
+      "resid_lag1": 0.51
     }
   },
   "per_product_single_lag": {
@@ -72,6 +80,14 @@
       "fit": "1950-01 to 2025-12",
       "resid_sd": 0.1196,
       "resid_lag1": 0.603
+    },
+    "dcent_i": {
+      "beta": 0.0824,
+      "beta_se_ar1": 0.0092,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1207,
+      "resid_lag1": 0.599
     }
   },
   "annual_sd_about_quadratic_trend": {
@@ -81,20 +97,20 @@
     },
     "kernel_enso_removed": {
       "all_years": 0.0799,
-      "excluding_volcanic_years": 0.0689
+      "excluding_volcanic_years": 0.0686
     },
     "single_lag_enso_removed": {
-      "all_years": 0.0781,
-      "excluding_volcanic_years": 0.0714
+      "all_years": 0.0782,
+      "excluding_volcanic_years": 0.0716
     }
   },
   "largest_annual_enso_contributions": {
     "2000": -0.151,
-    "2022": -0.134,
-    "1956": -0.134,
-    "1998": 0.135,
-    "1983": 0.152,
-    "2016": 0.177
+    "1956": -0.136,
+    "2022": -0.132,
+    "1998": 0.133,
+    "1983": 0.157,
+    "2016": 0.176
   },
-  "component_trend_1980_on_degC_per_decade": -0.008
+  "component_trend_1980_on_degC_per_decade": -0.0082
 }

@@ -14,8 +14,8 @@ long-run level unchanged. The volcanic term is in the fit only (so that the
 El Chichon and Pinatubo coolings, which coincided with El Nino events, do
 not bias beta low); volcanic cooling is NOT removed from the output.
 
-The fit is repeated for each of four SST products (ERSSTv5, ERSSTv6,
-HadISST1, COBE-SST2) and the components are averaged.
+The fit is repeated for each of five SST products (ERSSTv5, ERSSTv6,
+HadISST1, COBE-SST2, DCENT-I) and the components are averaged.
 
 Use as a script:   python enso_removal.py
   -> output/enso_removed_monthly.csv, output/enso_removed_annual.csv,

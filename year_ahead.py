@@ -4,8 +4,8 @@ Target: calendar-year mean of a six-dataset blend (HadCRUT5, GISTEMP, NOAA,
 Berkeley Earth, ERA5, JRA-3Q), anomaly in degC relative to 1850-1900.
 See METHODS.md for choices, tests and caveats.
 
-Two model forms, each fitted separately on Nino 3.4 from four SST products
-(ERSSTv5, ERSSTv6, HadISST1, COBE-SST2; equal weight):
+Two model forms, each fitted separately on Nino 3.4 from five SST products
+(ERSSTv5, ERSSTv6, HadISST1, COBE-SST2, DCENT-I; equal weight):
 
   C  kernel model (headline). Monthly fit from 1950:
        T_m = quadratic trend + volcanic response
@@ -45,7 +45,7 @@ REFERENCE_FILE = DATA / "nino34_oisst_monthly.csv"
 VOLC_FILE = DATA / "volcanic_erf_monthly.csv"
 
 TARGET = 2027
-PRODUCTS = ["ersstv5", "ersstv6", "hadisst", "cobe2"]
+PRODUCTS = ["ersstv5", "ersstv6", "hadisst", "cobe2", "dcent_i"]
 PRODUCT_DIR = DATA / "nino34_products"
 INDEX_BASE = (1991, 2020)        # latest ONI-style base (CPC convention for 2006+)
 A_START, A_EXCLUDE = 1970, {1982, 1992}          # as in earlier years' forecasts
@@ -54,8 +54,8 @@ C_START = 1950
 KERNEL_MEAN_LAG, KERNEL_MAX_LAG, VOLC_TAU_YEARS = 8.0, 36, 1.0
 STRONG_PEAK = 1.5                # NDJ index threshold for "strong event" decay set
 LEAD0_SCALE = 1.0                # fraction of each model's latest-month error carried to all leads
-HEADLINE = "C"                   # kernel model leads: lower walk-forward error in all four SST
-                                 # products, smaller recent cold bias; A is the continuity estimate
+HEADLINE = "C"                   # kernel model leads: lower walk-forward error in every SST
+                                 # product, smaller recent cold bias; A is the continuity estimate
 STRUCT_SD = 0.05                 # judgment term: ENSO nonlinearity + trend level (reviews)
 N_DRAWS, SEED = 20000, 42
 SEASONAL_REF_YEARS = 10

@@ -33,7 +33,7 @@ plt.rcParams.update({"font.family": BODY, "font.size": 12.5, "axes.edgecolor": C
                      "axes.labelcolor": C["dim"], "xtick.color": C["dim"], "ytick.color": C["dim"],
                      "figure.facecolor": C["bg"], "axes.facecolor": C["bg"], "savefig.facecolor": C["bg"],
                      "axes.spines.top": False, "axes.spines.right": False})
-PROD_LABEL = "ERSSTv5, ERSSTv6, HadISST1, COBE-SST2"
+PROD_LABEL = "ERSSTv5, ERSSTv6, HadISST1, COBE-SST2, DCENT-I"
 
 
 def style(ax):
@@ -86,7 +86,7 @@ def hindcast_figure():
     ax = fig.add_axes([L, 0.375, Rr - L, 0.435])
     bx = fig.add_axes([L, 0.165, Rr - L, 0.16], sharex=ax)
     header(fig, f"Year-ahead hindcasts of global temperature, {y0}–{y1}",
-           f"Each year predicted by the kernel model fitted only to earlier years (walk-forward), mean of four SST products.\n"
+           f"Each year predicted by the kernel model fitted only to earlier years (walk-forward), mean of five SST products.\n"
            f"Annual mean of six temperature datasets, °C above 1850–1900. RMSE {rmse['kernel']:.3f}°C over {n} years.", L)
     for a in (ax, bx):
         style(a)
@@ -199,7 +199,7 @@ def enso_figure():
              f"excluding volcanic years: {sd['raw']['excluding_volcanic_years']:.3f}°C observed,\n"
              f"{sd['kernel_enso_removed']['excluding_volcanic_years']:.3f}°C with the kernel, "
              f"{sd['single_lag_enso_removed']['excluding_volcanic_years']:.3f}°C with a single lag (in-sample). "
-             f"Mean of four SST products: {PROD_LABEL}.",
+             f"Mean of five SST products: {PROD_LABEL}.",
              fontsize=10, color=C["dim"], va="top", linespacing=1.45)
     fig.savefig(FIG / "enso_removed.png", dpi=160)
     plt.close(fig)

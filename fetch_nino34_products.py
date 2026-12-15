@@ -1,15 +1,21 @@
-"""Monthly Nino 3.4 (and 20S-20N tropical-mean) SST from four SST products.
+"""Monthly Nino 3.4 (and 20S-20N tropical-mean) SST from five SST products.
 
 Used by year_ahead.py and enso_removal.py so the ENSO predictor can be built, trained and
-forecast on one product at a time (ERSSTv5, ERSSTv6, HadISST1, COBE-SST2)
+forecast on one product at a time (ERSSTv5, ERSSTv6, HadISST1, COBE-SST2,
+DCENT-I)
 rather than on CPC's ERSSTv6 ONI alone.
 
 Each gridded file is downloaded, reduced to two box means (total SST, degC)
 from 1920 onward, and deleted. Output: data/nino34_products/<product>.csv with
 columns date, nino34, tropics.  Raw sizes (2026-12-10): ERSSTv5 166 MB,
-ERSSTv6 90 MB, HadISST1 244 MB (gz), COBE-SST2 551 MB.
+ERSSTv6 90 MB, HadISST1 244 MB (gz), COBE-SST2 551 MB, DCENT-I 47 MB.
 
-Run:  python fetch_nino34_products.py [ersstv5 ersstv6 hadisst cobe2]
+DCENT-I (v1.1.0.0, Harvard Dataverse doi:10.7910/DVN/ROG38Q) is distributed as
+anomalies relative to 1982-2014 on a 5-degree grid; the ensemble-mean SST
+anomaly is added to the dataset's own 1982-2014 climatology to give total SST.
+It is updated about once a year (through December 2025 as of this writing).
+
+Run:  python fetch_nino34_products.py [ersstv5 ersstv6 hadisst cobe2 dcent_i]
 """
 from __future__ import annotations
 
@@ -30,12 +36,15 @@ R_EARTH = 6371.0
 START = "1920-01"
 
 PSL = "https://downloads.psl.noaa.gov/Datasets/"
+DATAVERSE = "https://dataverse.harvard.edu/api/access/datafile/"
 SOURCES = {
     "ersstv5": dict(url=PSL + "noaa.ersst.v5/sst.mnmean.nc", var="sst"),
     "ersstv6": dict(url=PSL + "noaa.ersst.v6/sst.mnmean.nc", var="sst"),
     "cobe2": dict(url=PSL + "COBE2/sst.mon.mean.nc", var="sst"),
     "hadisst": dict(url="https://www.metoffice.gov.uk/hadobs/hadisst/data/HadISST_sst.nc.gz",
                     var="sst", gz=True),
+    "dcent_i": dict(url=DATAVERSE + "13636515", var="sst_mean",          # DCENT_I_1.1.0.0_mean_spread_sst.nc
+                    clim_url=DATAVERSE + "13202723", clim_var="sst_clim"),  # DCENT_I_1.1.0.0_clim_1982_2014.nc
 }
 BOXES = {"nino34": (-5, 5, 190, 240), "tropics": (-20, 20, 0, 360)}
 
@@ -75,6 +84,16 @@ def fetch(name: str) -> None:
     da = da.assign_coords(lon=da.lon % 360).sortby("lon")
     da = da.sel(time=slice(START, None))
     da = da.assign_coords(time=pd.DatetimeIndex(da.time.values).to_period("M").to_timestamp())
+    if src.get("clim_url"):                       # anomalies -> total SST
+        fc = RAW / (name + "_clim.nc")
+        subprocess.run(["curl", "-sS", "-f", "-L", "--retry", "3", "-A", "Mozilla/5.0",
+                        "-o", str(fc), src["clim_url"]], check=True)
+        clim = xr.open_dataset(fc)[src["clim_var"]].sortby("lat")
+        clim = clim.assign_coords(lon=clim.lon % 360).sortby("lon")
+        clim = clim.assign_coords(month=clim.month.astype(int))
+        da = da.groupby("time.month") + clim
+        da = da.drop_vars("month")
+        fc.unlink()
     # sea-ice / land / missing flags: HadISST uses -1000 (ice) and -1.8 floor;
     # ERSST uses -1.8 under ice. Anything below -1.9 or absurdly large is masked.
     da = da.where((da > -1.9) & (da < 50))

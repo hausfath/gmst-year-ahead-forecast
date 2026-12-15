@@ -1,0 +1,100 @@
+{
+  "series": "six-dataset blend, degC vs 1850-1900",
+  "fit_window": "1950-01 to 2025-12",
+  "kernel": {
+    "mean_lag_months": 8.0,
+    "max_lag_months": 36,
+    "volcanic_tau_years": 1.0
+  },
+  "per_product_kernel": {
+    "ersstv5": {
+      "beta": 0.1604,
+      "beta_se_ar1": 0.0114,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1059,
+      "resid_lag1": 0.508
+    },
+    "ersstv6": {
+      "beta": 0.1694,
+      "beta_se_ar1": 0.0122,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1063,
+      "resid_lag1": 0.512
+    },
+    "hadisst": {
+      "beta": 0.1647,
+      "beta_se_ar1": 0.0122,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1073,
+      "resid_lag1": 0.521
+    },
+    "cobe2": {
+      "beta": 0.1553,
+      "beta_se_ar1": 0.0119,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1081,
+      "resid_lag1": 0.528
+    }
+  },
+  "per_product_single_lag": {
+    "ersstv5": {
+      "beta": 0.0858,
+      "beta_se_ar1": 0.0093,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1194,
+      "resid_lag1": 0.601
+    },
+    "ersstv6": {
+      "beta": 0.0898,
+      "beta_se_ar1": 0.0098,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1197,
+      "resid_lag1": 0.6
+    },
+    "hadisst": {
+      "beta": 0.0883,
+      "beta_se_ar1": 0.0097,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1199,
+      "resid_lag1": 0.603
+    },
+    "cobe2": {
+      "beta": 0.0852,
+      "beta_se_ar1": 0.0093,
+      "n_months": 912,
+      "fit": "1950-01 to 2025-12",
+      "resid_sd": 0.1196,
+      "resid_lag1": 0.603
+    }
+  },
+  "annual_sd_about_quadratic_trend": {
+    "raw": {
+      "all_years": 0.1018,
+      "excluding_volcanic_years": 0.1012
+    },
+    "kernel_enso_removed": {
+      "all_years": 0.0799,
+      "excluding_volcanic_years": 0.0689
+    },
+    "single_lag_enso_removed": {
+      "all_years": 0.0781,
+      "excluding_volcanic_years": 0.0714
+    }
+  },
+  "largest_annual_enso_contributions": {
+    "2000": -0.151,
+    "2022": -0.134,
+    "1956": -0.134,
+    "1998": 0.135,
+    "1983": 0.152,
+    "2016": 0.177
+  },
+  "component_trend_1980_on_degC_per_decade": -0.008
+}

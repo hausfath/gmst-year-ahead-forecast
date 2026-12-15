@@ -1,0 +1,6 @@
+numpy>=1.26
+pandas>=2.2
+matplotlib>=3.8
+# only for fetch_nino34_products.py (re-extracting Nino 3.4 from gridded SST):
+xarray>=2024.1
+netCDF4>=1.6

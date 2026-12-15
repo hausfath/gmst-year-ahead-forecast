@@ -36,6 +36,12 @@ The record to beat is 2024 at 1.53°C. 2026 is estimated at 1.55°C (1.53–1.57
 
 The El Niño forecast for early 2027 is outside anything in the training data: the January–March Niño 3.4 anomaly is 2.7–3.2°C depending on the SST dataset, against a previous January–March maximum of 2.1–2.2°C. The model assumes the temperature response stays linear at that strength, which cannot be tested with observations. The range includes an added 0.05°C (1σ) judgment term for this.
 
+## Is 2026 a record?
+
+A separate calculation of the odds that 2026 beats 2024 in each of the six datasets, and whether the gap exceeds each dataset's own uncertainty, is in [record_odds/](record_odds/README.md).
+
+![Record odds by dataset](figures/record_odds_2026.png)
+
 ## ENSO removal
 
 ![Global temperature with ENSO removed](figures/enso_removed.png)

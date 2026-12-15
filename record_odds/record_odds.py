@@ -1,0 +1,233 @@
+"""Odds that 2026 beats 2024 in each of six global temperature datasets, and
+odds that the gap is larger than the dataset's own uncertainty.
+
+With observations through November (September for HadCRUT5), 2026 is completed
+directly:
+  * ERA5: the Climate Dashboard's annual value, which is the observed days plus
+    the December projection (ERA5 month to date + ECMWF extended-range ensemble).
+  * Other datasets: each missing month = previous month
+    + beta * (ERA5 change) + phi * (previous month's residual) + noise,
+    fitted per dataset on 1979-2025 month-to-month changes.
+  * 2026 annual = mean of the 12 months; margin = 2026 minus the dataset's 2024.
+  * Six-dataset average margin = mean of the six margins, draw by draw.
+A margin is "clear" if it exceeds the one-sided 95% uncertainty on the
+difference between two years in that dataset (data/dataset_difference_sigma.json).
+
+Run: python record_odds/record_odds.py        (seed fixed; results are exact)
+"""
+import json
+import textwrap
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+DATA, OUT, FIG = HERE / "data", HERE / "output", HERE.parent / "figures"
+COLS = ["hadcrut5", "gistemp", "noaa", "berkeley", "copernicus", "jra3q"]
+OTHERS = [c for c in COLS if c != "copernicus"]
+NAMES = {"hadcrut5": "HadCRUT5", "gistemp": "GISTEMP", "noaa": "NOAA", "berkeley": "Berkeley Earth",
+         "copernicus": "ERA5", "jra3q": "JRA-3Q", "blend": "Six-dataset average"}
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
+          "September", "October", "November", "December"]
+YEAR, RECORD_YEAR = 2026, 2024
+FIT_YEARS, N, SEED = (1979, 2025), 10000, 42
+Z90 = 1.645
+
+
+def load_inputs():
+    live = pd.read_csv(DATA / "monthly_six_datasets_1981_2010.csv")
+    era = json.loads((DATA / "era5_dashboard_2026-12-15.json").read_text())
+    sig = json.loads((DATA / "dataset_difference_sigma.json").read_text())
+    return live, era, sig
+
+
+def fit_response(live):
+    """Per dataset: monthly change = beta * ERA5 change + phi * previous residual + noise."""
+    s = live.sort_values(["year", "month"]).reset_index(drop=True)
+    fit = {}
+    for c in OTHERS:
+        x = s[["year", "month", c, "copernicus"]].copy()
+        x["dy"], x["dx"] = x[c].diff(), x["copernicus"].diff()
+        f = x[x.year.between(*FIT_YEARS)].dropna()
+        b0 = float((f.dy * f.dx).sum() / (f.dx ** 2).sum())
+        x["e"] = x.dy - b0 * x.dx
+        x["el"] = x.e.shift(1)
+        f = x[x.year.between(*FIT_YEARS)].dropna()
+        A = np.c_[f.dx, f.el]
+        with np.errstate(all="ignore"):            # spurious BLAS warnings on some macOS builds
+            co = np.linalg.lstsq(A, f.dy, rcond=None)[0]
+            res = f.dy.values - A @ co
+        e26 = x[x.year == YEAR].set_index("month")["e"].dropna()
+        fit[c] = {"beta0": b0, "beta": float(co[0]), "phi": float(co[1]),
+                  "sigma": float(res.std(ddof=2)), "n": int(len(f)),
+                  "resid_2026": {int(m): float(v) for m, v in e26.items()}}
+    return fit
+
+
+def simulate(live, era, fit, dec_shift=0.0):
+    """Margin draws (2026 minus 2024, degC) per dataset and for the six-dataset mean.
+    dec_shift moves the ERA5 December projection (degC) for sensitivity tests."""
+    rng = np.random.default_rng(SEED)
+    r26 = live[live.year == YEAR].set_index("month")
+    a24 = live[live.year == RECORD_YEAR][COLS].mean()
+    dp = era["december_2026_projection"]
+    off = era["december_offset_1850_1900_minus_1981_2010"]
+    dec_sd = (dp["p95"] - dp["p05"]) / (2 * Z90)
+    z = rng.standard_normal(N)
+    era_dec = dp["median"] + dec_shift - off + dec_sd * z      # 1981-2010 scale
+    era_obs = {m: float(r26.loc[m, "copernicus"]) for m in range(1, 12)}
+
+    ann = era["annual_2026"]
+    margin = {"copernicus": ann["prediction"] - era["annual_2024_record"]
+              + (dec_shift + dec_sd * z) * 31 / 365}
+    info = {"copernicus": 11}
+    dec_med = {"copernicus": float(np.median(era_dec))}
+    for c in OTHERS:
+        f = fit[c]
+        last = int(r26[c].last_valid_index())
+        vals = {m: np.full(N, float(r26.loc[m, c])) for m in range(1, last + 1)}
+        prev, e_prev = vals[last], np.full(N, f["resid_2026"][last])
+        for m in range(last + 1, 13):
+            dx = (era_dec - era_obs[11]) if m == 12 else np.full(N, era_obs[m] - era_obs[m - 1])
+            d = f["beta"] * dx + f["phi"] * e_prev + rng.normal(0, f["sigma"], N)
+            vals[m] = prev + d
+            e_prev, prev = d - f["beta0"] * dx, vals[m]
+        margin[c] = np.mean([vals[m] for m in range(1, 13)], axis=0) - float(a24[c])
+        info[c], dec_med[c] = last, float(np.median(vals[12]))
+    margin["blend"] = np.mean([margin[c] for c in COLS], axis=0)
+    return margin, info, dec_med
+
+
+def classify(margin, sd, crit):
+    thr = crit * sd
+    return {"record_pct": 100 * float((margin > 0).mean()),
+            "clear_record_pct": 100 * float((margin > thr).mean()),
+            "statistical_tie_pct": 100 * float((np.abs(margin) <= thr).mean()),
+            "clearly_below_pct": 100 * float((margin < -thr).mean()),
+            "threshold_C": thr}
+
+
+def table(margin, info, sig, scale=1.0, floor=0.0):
+    rows = []
+    for k in COLS + ["blend"]:
+        s = sig["datasets"][k]
+        sd = max(scale * s["sigma_d"], floor)
+        m = margin[k]
+        rows.append({"key": k, "dataset": NAMES[k],
+                     "observed_through": MONTHS[info[k] - 1] if k in info else "",
+                     **classify(m, sd, s["crit"]),
+                     "median_margin_C": float(np.median(m)),
+                     "margin_p05_C": float(np.quantile(m, .05)),
+                     "margin_p95_C": float(np.quantile(m, .95)),
+                     "sigma_d_C": sd, "sigma_source": s["source"]})
+    return pd.DataFrame(rows)
+
+
+def pct(p):
+    return ">99%" if p > 99 else ("<1%" if p < 1 else f"{round(p)}%")
+
+
+def chart(df, era):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    red, orange, blue, navy, grey, ink, muted = ("#C7432B", "#DF9239", "#2f8fce", "#0b4572",
+                                                 "#c9c9c9", "#333333", "#666666")
+    plt.rcParams.update({"font.family": ["PT Sans", "DejaVu Sans"], "font.size": 13,
+                         "axes.spines.top": False, "axes.spines.right": False,
+                         "axes.spines.left": False, "axes.edgecolor": "#e6e6e6",
+                         "axes.labelcolor": muted, "xtick.color": muted, "ytick.major.size": 0,
+                         "axes.axisbelow": True, "legend.frameon": False})
+    per = df[df.key != "blend"].sort_values("record_pct", ascending=False)
+    d = pd.concat([per, df[df.key == "blend"]])
+    yy = np.arange(len(d))[::-1]
+    fig = plt.figure(figsize=(12.8, 7.3), dpi=150)
+    axL = fig.add_axes([0.165, 0.15, 0.33, 0.56])
+    axR = fig.add_axes([0.575, 0.15, 0.405, 0.56])
+    for ax in (axL, axR):
+        ax.grid(axis="x", color="#e6e6e6", lw=1)
+        ax.set_ylim(-0.6, len(d) - 0.4)
+    band = lambda p: red if p >= 66 else (orange if p >= 33 else blue)
+    axL.barh(yy, d.record_pct, color=[band(p) for p in d.record_pct[:-1]] + [navy], height=0.62)
+    for y, p in zip(yy, d.record_pct):
+        axL.annotate(pct(p), xy=(p, y), xytext=(6, 0), textcoords="offset points", va="center",
+                     fontsize=12.5, color=ink, fontweight="bold")
+    for x0 in (33, 66):
+        axL.axvline(x0, color="#999999", ls=":", lw=1, zorder=0.5)
+    axL.set_xlim(0, 122)
+    axL.set_xticks([0, 20, 40, 60, 80, 100])
+    axL.set_yticks(yy, [f"{n}*" if o not in ("November", "") else n
+                        for n, o in zip(d.dataset, d.observed_through)])
+    axL.tick_params(axis="y", labelsize=12.5, colors=ink)
+    axL.set_xlabel("Chance that 2026 beats 2024 (%)", fontsize=12)
+    axL.set_title("Any record", loc="left", fontsize=13.5, color=ink, fontweight="bold", pad=34)
+    left = np.zeros(len(d))
+    for col, colour, lab in (("clear_record_pct", red, "Clear record"),
+                             ("statistical_tie_pct", grey, "Statistical tie"),
+                             ("clearly_below_pct", blue, "Clearly below 2024")):
+        v = d[col].values
+        axR.barh(yy, v, left=left, color=colour, height=0.62, label=lab)
+        for y, l0, w in zip(yy, left, v):
+            if w >= 9:
+                axR.text(l0 + w / 2, y, pct(w), ha="center", va="center", fontsize=11.5,
+                         color=ink if colour == grey else "white", fontweight="bold")
+        left = left + v
+    axR.set_xlim(0, 100)
+    axR.set_yticks(yy, [""] * len(d))
+    axR.set_xlabel("Probability (%)", fontsize=12)
+    axR.set_title("Clear record or statistical tie", loc="left", fontsize=13.5, color=ink,
+                  fontweight="bold", pad=34)
+    axR.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=3, fontsize=10.5,
+               handlelength=1.1, columnspacing=1.2, borderaxespad=0.2)
+    n_likely = int((per.record_pct >= 66).sum())
+    n_clear = int((per.clear_record_pct >= 66).sum())
+    head = (f"2026 is likely to be the warmest year in {n_likely} of six datasets, "
+            f"but a clear record in {'only ' if n_clear < n_likely else ''}{n_clear}")
+    lag = per[per.observed_through != "November"]
+    sub = ("Probability that 2026 is warmer than 2024 in each dataset (left) and that the gap is "
+           "larger than the dataset's own uncertainty (right), %. Observations through November "
+           "plus a projected December."
+           + "".join(f" *{r.dataset} through {r.observed_through}." for r in lag.itertuples()))
+    fig.text(0.015, 0.97, head, fontsize=19, color=ink, fontweight="bold", va="top")
+    fig.text(0.015, 0.905, textwrap.fill(sub, int(fig.get_figwidth() * 11.6)), fontsize=12.5,
+             color=muted, va="top", linespacing=1.3)
+    fig.text(0.015, 0.02, "Sources: Berkeley Earth, NASA GISTEMP, NOAA GlobalTemp, Met Office "
+             "HadCRUT5, Copernicus ERA5, JMA JRA-3Q; ECMWF. Data as of 15 December 2026.",
+             fontsize=10.5, color=muted, va="bottom")
+    FIG.mkdir(exist_ok=True)
+    fig.savefig(FIG / "record_odds_2026.png", dpi=150, facecolor="white")
+    plt.close(fig)
+    return head
+
+
+def main():
+    live, era, sig = load_inputs()
+    fit = fit_response(live)
+    margin, info, dec_med = simulate(live, era, fit)
+    df = table(margin, info, sig)
+    OUT.mkdir(exist_ok=True)
+    df.drop(columns="key").round(4).to_csv(OUT / "record_odds_2026.csv", index=False)
+
+    dp = era["december_2026_projection"]
+    sens = {"sigma_x1.5": table(margin, info, sig, scale=1.5),
+            "structural_floor": table(margin, info, sig, floor=sig["structural_sigma_lag2"]),
+            "december_+0.05C": table(simulate(live, era, fit, dec_shift=0.05)[0], info, sig),
+            "december_-0.05C": table(simulate(live, era, fit, dec_shift=-0.05)[0], info, sig)}
+    s = pd.concat([t.assign(case=k)[["case", "dataset", "record_pct", "clear_record_pct",
+                                      "statistical_tie_pct", "clearly_below_pct"]]
+                   for k, t in sens.items()])
+    s.round(1).to_csv(OUT / "record_odds_2026_sensitivities.csv", index=False)
+    (OUT / "record_odds_2026_fit.json").write_text(json.dumps(
+        {"fit": {k: {a: b for a, b in v.items() if a != "resid_2026"} for k, v in fit.items()},
+         "december_median_1981_2010": dec_med, "era5_december_1850_1900": dp}, indent=1))
+    head = chart(df, era)
+    pd.set_option("display.width", 220)
+    print(df.drop(columns=["key", "sigma_source"]).round(3).to_string(index=False))
+    print(s.round(1).pivot(index="dataset", columns="case", values="record_pct").to_string())
+    print(s.round(1).pivot(index="dataset", columns="case", values="clear_record_pct").to_string())
+    print(head)
+
+
+if __name__ == "__main__":
+    main()

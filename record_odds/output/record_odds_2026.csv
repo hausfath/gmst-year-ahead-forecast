@@ -1,0 +1,8 @@
+dataset,observed_through,record_pct,clear_record_pct,statistical_tie_pct,clearly_below_pct,threshold_C,median_margin_C,margin_p05_C,margin_p95_C,sigma_d_C,sigma_source
+HadCRUT5,September,80.83,13.39,86.35,0.26,0.0316,0.0138,-0.0119,0.0403,0.0192,native 200-member ensemble
+GISTEMP,November,100.0,91.68,8.32,0.0,0.0316,0.0432,0.0294,0.0569,0.0192,HadCRUT5 donor spread (not GISTEMP's own)
+NOAA,November,17.58,0.31,80.65,19.04,0.0123,-0.0063,-0.0174,0.0049,0.0075,"NOAAGlobalTemp v5 donor spread, ends 2016"
+Berkeley Earth,November,100.0,91.17,8.83,0.0,0.0258,0.0358,0.0237,0.0477,0.0141,native 10-member ensemble
+ERA5,November,12.98,0.12,79.88,20.0,0.0135,-0.0078,-0.0192,0.0036,0.0075,"native ERA5 EDA, 11 members"
+JRA-3Q,November,98.35,55.6,44.39,0.01,0.0136,0.0145,0.0034,0.0256,0.0075,ERA5 EDA donor spread (not JRA-3Q's own)
+Six-dataset average,,98.8,0.02,99.98,0.0,0.0411,0.0156,0.0045,0.027,0.025,"merged 10,000-member GSAT ensemble (structural + parametric)"

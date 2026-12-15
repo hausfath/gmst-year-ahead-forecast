@@ -113,6 +113,8 @@ def table(margin, info, sig, scale=1.0, floor=0.0):
     for k in COLS + ["blend"]:
         s = sig["datasets"][k]
         sd = max(scale * s["sigma_d"], floor)
+        if k == "blend":       # between-dataset scatter is a floor for the average only
+            sd = max(sd, sig["structural_sigma_lag2"])
         m = margin[k]
         rows.append({"key": k, "dataset": NAMES[k],
                      "observed_through": MONTHS[info[k] - 1] if k in info else "",

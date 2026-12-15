@@ -48,6 +48,6 @@
   "median": 1.8480086930858568,
   "p05": 1.7150583127141772,
   "p95": 1.9809590734575364,
-  "method": "ERA5 month to date + ECMWF extended-range (EC46) ensemble"
+  "method": "ERA5 month to date (13 days) + ECMWF extended-range (EC46) ensemble initialised 2026-12-14"
  }
 }

@@ -50,7 +50,7 @@ Takes a second and reproduces `output/` and the figure from the three files in `
 
 ## Caveats
 
-- **Borrowed uncertainties.** GISTEMP, NOAA and JRA-3Q do not use their own ensembles here (see the table). The reanalysis spreads come from ERA5's data-assimilation ensemble, which does not include structural uncertainty. The scatter between datasets in two-year differences is 0.022°C, larger than the σ_d used for NOAA, ERA5 and JRA-3Q. Using that as a floor takes the clear-record odds to <1% for JRA-3Q and 24% for Berkeley Earth, with GISTEMP at 78%.
+- **Within-dataset uncertainty only, for individual datasets.** Each dataset is tested against its own ensemble spread. GISTEMP, NOAA and JRA-3Q do not use their own ensembles (see the table), and the reanalysis spreads come from ERA5's data-assimilation ensemble, which does not include structural uncertainty. The scatter between datasets in two-year differences (0.022°C) is treated as uncertainty in the six-dataset average, where it sets a floor on σ_d (not binding: the average's σ_d is 0.025°C), and is not applied to individual datasets. Applying it to them is a sensitivity case in `output/record_odds_2026_sensitivities.csv`.
 - **Provisional data.** Recent months get revised. Inflating σ_d by 1.5 gives clear-record odds of 30% for GISTEMP, 35% for Berkeley Earth and 19% for JRA-3Q.
 - **December.** A December 0.05°C warmer than projected raises the any-record odds to 34% for NOAA and 30% for ERA5; 0.05°C cooler lowers them to 8% and 4%. All cases are in `output/record_odds_2026_sensitivities.csv`.
 - **HadCRUT5** has three projected months, so its range is the widest.

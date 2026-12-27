@@ -1,7 +1,7 @@
 """Odds that 2026 beats 2024 in each of six global temperature datasets, and
 odds that the gap is larger than the dataset's own uncertainty.
 
-With observations through November (September for HadCRUT5), 2026 is completed
+With observations through November (October for HadCRUT5), 2026 is completed
 directly:
   * ERA5: the Climate Dashboard's annual value, which is the observed days plus
     the December projection (ERA5 month to date + ECMWF extended-range ensemble).
@@ -37,7 +37,7 @@ Z90 = 1.645
 
 def load_inputs():
     live = pd.read_csv(DATA / "monthly_six_datasets_1981_2010.csv")
-    era = json.loads((DATA / "era5_dashboard_2026-12-15.json").read_text())
+    era = json.loads((DATA / "era5_dashboard_2026-12-27.json").read_text())
     sig = json.loads((DATA / "dataset_difference_sigma.json").read_text())
     return live, era, sig
 
@@ -99,6 +99,26 @@ def simulate(live, era, fit, dec_shift=0.0):
     return margin, info, dec_med
 
 
+def hindcast_errors(live, fit, info):
+    """Annual-mean error (degC, observed minus filled) from filling the same missing
+    months in each past year with the observed ERA5 changes. In-sample fit."""
+    out = {}
+    for c in OTHERS:
+        f, last, err = fit[c], info[c], {}
+        for y in range(FIT_YEARS[0] + 1, FIT_YEARS[1] + 1):
+            d = live[live.year == y].set_index("month")
+            step = lambda col, m: d.loc[m, col] - d.loc[m - 1, col]
+            v, e, tot = d.loc[last, c], step(c, last) - f["beta0"] * step("copernicus", last), 0.0
+            for m in range(last + 1, 13):
+                dx = step("copernicus", m)
+                dd = f["beta"] * dx + f["phi"] * e
+                v, e = v + dd, dd - f["beta0"] * dx
+                tot += d.loc[m, c] - v
+            err[y] = tot / 12
+        out[c] = pd.Series(err)
+    return out
+
+
 def classify(margin, sd, crit):
     thr = crit * sd
     return {"record_pct": 100 * float((margin > 0).mean()),
@@ -130,6 +150,58 @@ def pct(p):
     return ">99%" if p > 99 else ("<1%" if p < 1 else f"{round(p)}%")
 
 
+def headline(per):
+    words = ["none", "one", "two", "three", "four", "five", "all six"]
+    n = int((per.record_pct > 99).sum())
+    return f"2026 is virtually certain to be the warmest year on record in {words[n]} of six datasets"
+
+
+def chart_social(df, era):
+    """One panel, large type: odds that 2026 beats 2024 in each dataset."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    red, blue, navy, ink, muted = "#C7432B", "#2f8fce", "#0b4572", "#333333", "#666666"
+    plt.rcParams.update({"font.family": ["PT Sans", "DejaVu Sans"]})
+    per = df[df.key != "blend"].sort_values("median_margin_C", ascending=False)
+    d = pd.concat([per, df[df.key == "blend"]])
+    yy = np.r_[np.arange(len(per), 0, -1) + 0.35, 0.0]
+    fig = plt.figure(figsize=(10.8, 9), dpi=150)
+    ax = fig.add_axes([0.235, 0.17, 0.52, 0.585])
+    for s in ax.spines.values():
+        s.set_visible(False)
+    ax.barh(yy, 100, color="#f0f0f0", height=0.66)
+    cols = [red if p >= 50 else blue for p in per.record_pct] + [navy]
+    ax.barh(yy, d.record_pct, color=cols, height=0.66)
+    for y, p, m, c in zip(yy, d.record_pct, d.median_margin_C, cols):
+        inside = p > 50
+        ax.text(p - 2 if inside else p + 2, y, pct(p), ha="right" if inside else "left",
+                va="center", fontsize=21, fontweight="bold", color="white" if inside else c)
+        ax.text(118, y, f"{m:+.3f}°C".replace("-", "\u2212"), ha="center", va="center",
+                fontsize=18, color=ink)
+    ax.text(118, yy[0] + 0.62, "2026 minus 2024", ha="center", fontsize=14, color=muted)
+    ax.text(0, yy[0] + 0.62, "Chance of a new record", ha="left", fontsize=14, color=muted)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(-0.5, yy[0] + 0.5)
+    ax.set_xticks([0, 25, 50, 75, 100], ["0%", "25%", "50%", "75%", "100%"], fontsize=14, color=muted)
+    ax.set_yticks(yy, d.dataset, fontsize=18, color=ink)
+    ax.get_yticklabels()[-1].set_fontweight("bold")
+    ax.tick_params(length=0)
+    lag = "; ".join(f"{r.dataset} through {r.observed_through}" for r in per.itertuples()
+                    if r.observed_through != "November")
+    asof = f"{pd.Timestamp(era['as_of']):%-d %B %Y}"
+    fig.text(0.03, 0.965, textwrap.fill(headline(per), 50), fontsize=27, color=ink,
+             fontweight="bold", va="top", linespacing=1.15)
+    fig.text(0.03, 0.853, "Probability that 2026 ends up warmer than 2024, the record year in all six",
+             fontsize=17, color=muted, va="top")
+    fig.text(0.03, 0.03, f"Observations through November ({lag}), with December projected from ERA5 data "
+             "and\nECMWF forecasts. °C values are the central estimate of the 2026 minus 2024 annual mean.\n"
+             f"Data as of {asof}. Analysis: Zeke Hausfather", fontsize=12.5, color=muted,
+             va="bottom", linespacing=1.4)
+    fig.savefig(FIG / "record_odds_2026_social.png", dpi=150, facecolor="white")
+    plt.close(fig)
+
+
 def chart(df, era):
     import matplotlib
     matplotlib.use("Agg")
@@ -141,7 +213,7 @@ def chart(df, era):
                          "axes.spines.left": False, "axes.edgecolor": "#e6e6e6",
                          "axes.labelcolor": muted, "xtick.color": muted, "ytick.major.size": 0,
                          "axes.axisbelow": True, "legend.frameon": False})
-    per = df[df.key != "blend"].sort_values("record_pct", ascending=False)
+    per = df[df.key != "blend"].sort_values("median_margin_C", ascending=False)
     d = pd.concat([per, df[df.key == "blend"]])
     yy = np.arange(len(d))[::-1]
     fig = plt.figure(figsize=(12.8, 7.3), dpi=150)
@@ -182,10 +254,8 @@ def chart(df, era):
                   fontweight="bold", pad=34)
     axR.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=3, fontsize=10.5,
                handlelength=1.1, columnspacing=1.2, borderaxespad=0.2)
-    n_likely = int((per.record_pct >= 66).sum())
-    n_clear = int((per.clear_record_pct >= 66).sum())
-    head = (f"2026 is likely to be the warmest year in {n_likely} of six datasets, "
-            f"but a clear record in {'only ' if n_clear < n_likely else ''}{n_clear}")
+    asof = f"{pd.Timestamp(era['as_of']):%-d %B %Y}"
+    head = headline(per)
     lag = per[per.observed_through != "November"]
     sub = ("Probability that 2026 is warmer than 2024 in each dataset (left) and that the gap is "
            "larger than the dataset's own uncertainty (right), %. Observations through November "
@@ -195,7 +265,7 @@ def chart(df, era):
     fig.text(0.015, 0.905, textwrap.fill(sub, int(fig.get_figwidth() * 11.6)), fontsize=12.5,
              color=muted, va="top", linespacing=1.3)
     fig.text(0.015, 0.02, "Sources: Berkeley Earth, NASA GISTEMP, NOAA GlobalTemp, Met Office "
-             "HadCRUT5, Copernicus ERA5, JMA JRA-3Q; ECMWF. Data as of 15 December 2026.",
+             f"HadCRUT5, Copernicus ERA5, JMA JRA-3Q; ECMWF. Data as of {asof}.",
              fontsize=10.5, color=muted, va="bottom")
     FIG.mkdir(exist_ok=True)
     fig.savefig(FIG / "record_odds_2026.png", dpi=150, facecolor="white")
@@ -216,6 +286,13 @@ def main():
             "structural_floor": table(margin, info, sig, floor=sig["structural_sigma_lag2"]),
             "december_+0.05C": table(simulate(live, era, fit, dec_shift=0.05)[0], info, sig),
             "december_-0.05C": table(simulate(live, era, fit, dec_shift=-0.05)[0], info, sig)}
+    err = hindcast_errors(live, fit, info)
+    adj = {c: margin[c] + (err[c].mean() if c in err else 0.0) for c in COLS}
+    adj["blend"] = np.mean([adj[c] for c in COLS], axis=0)
+    sens["hindcast_bias_removed"] = table(adj, info, sig)
+    pd.DataFrame([{"dataset": NAMES[c], "mean_C": e.mean(), "sd_C": e.std(), "min_C": e.min(),
+                   "max_C": e.max()} for c, e in err.items()]).round(4).to_csv(
+        OUT / "record_odds_2026_hindcast.csv", index=False)
     s = pd.concat([t.assign(case=k)[["case", "dataset", "record_pct", "clear_record_pct",
                                       "statistical_tie_pct", "clearly_below_pct"]]
                    for k, t in sens.items()])
@@ -224,6 +301,7 @@ def main():
         {"fit": {k: {a: b for a, b in v.items() if a != "resid_2026"} for k, v in fit.items()},
          "december_median_1981_2010": dec_med, "era5_december_1850_1900": dp}, indent=1))
     head = chart(df, era)
+    chart_social(df, era)
     pd.set_option("display.width", 220)
     print(df.drop(columns=["key", "sigma_source"]).round(3).to_string(index=False))
     print(s.round(1).pivot(index="dataset", columns="case", values="record_pct").to_string())

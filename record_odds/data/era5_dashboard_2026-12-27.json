@@ -1,0 +1,19 @@
+{
+ "source": "Climate Dashboard (github.com/hausfath/climate-dashboard), commit 27b1e4ce, ERA5 daily data through 2026-12-25",
+ "as_of": "2026-12-27",
+ "baseline": "1850-1900 (C3S offsets)",
+ "december_2026_projection": {
+  "median": 1.8715573711615283,
+  "p05": 1.834309949764264,
+  "p95": 1.9088047925587925,
+  "method": "ERA5 month to date (25 days) + ECMWF extended-range (EC46) ensemble initialised 2026-12-26"
+ },
+ "annual_2026": {
+  "prediction": 1.593385256180842,
+  "sigma": 0.0019230879182499786,
+  "days_remaining": 6,
+  "weighting": "day-weighted"
+ },
+ "annual_2024_record": 1.5991087003776667,
+ "december_offset_1850_1900_minus_1981_2010": 0.7371799999999998
+}

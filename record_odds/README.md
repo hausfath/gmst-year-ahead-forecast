@@ -8,12 +8,12 @@ Status as of 31 December 2026, with November observed in five of six datasets (H
 
 | Dataset | 2026 minus 2024, °C (5–95%, projection only) | 5–95% with dataset uncertainty | Any record | Clear record | Statistical tie | Clearly below |
 |---|---|---|---|---|---|---|
-| GISTEMP | +0.049 (+0.040 to +0.058) | +0.016 to +0.082 | >99% | >99% | <1% | <1% |
-| Berkeley Earth | +0.040 (+0.034 to +0.047) | +0.013 to +0.067 | >99% | >99% | <1% | <1% |
-| HadCRUT5 (to Oct) | +0.028 (+0.013 to +0.044) | -0.007 to +0.063 | >99% | 36% | 64% | <1% |
-| Six-dataset average | +0.021 (+0.017 to +0.024) | -0.021 to +0.062 | >99% | <1% | >99% | <1% |
-| JRA-3Q | +0.016 (+0.012 to +0.021) | +0.002 to +0.031 | >99% | 85% | 15% | <1% |
-| NOAA | -0.005 (-0.011 to +0.002) | -0.019 to +0.009 | 12% | <1% | 97% | 3% |
+| GISTEMP | +0.046 (+0.038 to +0.055) | +0.013 to +0.079 | >99% | >99% | <1% | <1% |
+| Berkeley Earth | +0.039 (+0.033 to +0.046) | +0.012 to +0.066 | >99% | >99% | <1% | <1% |
+| HadCRUT5 (to Oct) | +0.027 (+0.012 to +0.043) | -0.008 to +0.062 | >99% | 30% | 70% | <1% |
+| Six-dataset average | +0.019 (+0.015 to +0.023) | -0.022 to +0.060 | >99% | <1% | >99% | <1% |
+| JRA-3Q | +0.013 (+0.008 to +0.018) | -0.001 to +0.027 | >99% | 44% | 56% | <1% |
+| NOAA | -0.006 (-0.012 to +0.001) | -0.020 to +0.008 | 8% | <1% | 96% | 4% |
 | ERA5 | -0.006 (-0.008 to -0.004) | -0.020 to +0.008 | <1% | <1% | >99% | <1% |
 
 "Any record" is the chance that the 2026 annual mean ends above 2024 in that dataset. "Clear record" is the chance that it ends above 2024 by more than the dataset's own uncertainty on the difference between two years (one-sided 95%). Differences between years do not depend on the baseline.
@@ -37,7 +37,7 @@ Takes a few seconds and reproduces `output/` and the figures from the three file
    | Berkeley Earth | 0.92 | -0.40 | 0.047 |
    | JRA-3Q | 0.93 | -0.11 | 0.031 |
 
-3. **Annual margin.** 2026 is the mean of its 12 months, compared with the same dataset's 2024. The six-dataset average margin is the mean of the six margins, draw by draw, with the ERA5 December draw shared across datasets.
+3. **Annual margin.** 2026 is the mean of its 12 months, compared with the same dataset's 2024. Filling the same months in each year of 1980–2025 gives filled annual means that are slightly too warm on average, so the mean error (observed minus filled) is added to each margin: HadCRUT5 -0.0015°C, GISTEMP -0.0028°C, NOAA -0.0009°C, Berkeley Earth -0.0009°C, JRA-3Q -0.0033°C. The six-dataset average margin is the mean of the six margins, draw by draw, with the ERA5 December draw shared across datasets.
 4. **Clear record or tie.** A draw counts as a clear record if the margin exceeds crit × σ_d, and as a tie if it is within ±crit × σ_d. σ_d is the across-member standard deviation of the difference between two annual means two years apart, averaged over the ten latest pairs of years, from the member ensembles behind a multi-dataset GSAT ensemble.
 
    The range "with dataset uncertainty" adds this term to each projection draw as normal noise, scaled so its own 5–95% range is ±crit × σ_d.
@@ -55,9 +55,9 @@ Takes a few seconds and reproduces `output/` and the figures from the three file
 ## Caveats
 
 - **Within-dataset uncertainty only, for individual datasets.** Each dataset is tested against its own ensemble spread. GISTEMP, NOAA and JRA-3Q do not use their own ensembles (see the table), and the reanalysis spreads come from ERA5's data-assimilation ensemble, which does not include structural uncertainty. The scatter between datasets in two-year differences (0.022°C) is treated as uncertainty in the six-dataset average, where it sets a floor on σ_d (not binding: the average's σ_d is 0.025°C), and is not applied to individual datasets. Applying it to them is a sensitivity case in `output/record_odds_2026_sensitivities.csv`.
-- **Provisional data.** Recent months get revised. Inflating σ_d by 1.5 gives clear-record odds of 62% for GISTEMP, 65% for Berkeley Earth and 8% for JRA-3Q.
-- **December.** With two days left, the 5–95% range on the December mean is ±0.02°C. A December 0.05°C warmer than projected raises the any-record odds to 38% for NOAA and 10% for ERA5; 0.05°C cooler lowers them to 2% and <1%. The other four datasets stay above 99% either way.
-- **Hindcast of the fill.** Filling the same months in each year of 1980–2025 (in-sample) gives annual errors with a standard deviation of 0.002–0.007°C and a mean of -0.001 to -0.003°C (observed minus filled), so the fill runs slightly warm. Removing the mean error leaves the any-record odds above 99% in the same four datasets and lowers NOAA to 8%, but cuts the JRA-3Q clear-record odds to 44%, so JRA-3Q's clear record is sensitive to method. See `output/record_odds_2026_hindcast.csv`.
+- **Provisional data.** Recent months get revised. Inflating σ_d by 1.5 gives clear-record odds of 42% for GISTEMP, 57% for Berkeley Earth and <1% for JRA-3Q.
+- **December.** With two days left, the 5–95% range on the December mean is ±0.02°C. A December 0.05°C warmer than projected raises the any-record odds to 30% for NOAA and 10% for ERA5; 0.05°C cooler lowers them to 1% and <1%. The other four datasets stay above 99% either way.
+- **Bias correction.** The hindcast errors are in-sample, with a standard deviation of 0.002–0.007°C. The correction matters most for JRA-3Q, which cools relative to ERA5 from November to December in every year from 2010 to 2025. Without it, the any-record odds stay above 99% in the same four datasets and NOAA rises to 12%, but the JRA-3Q clear-record odds rise to 85%, so whether JRA-3Q sets a clear record is sensitive to method. See `output/record_odds_2026_hindcast.csv`.
 - **HadCRUT5** has two projected months, so its range is the widest.
 - **ERA5 weighting.** The ERA5 margin uses day-weighted annual means, as Copernicus does; the other datasets use the mean of 12 monthly values.
 - The six-dataset average here compares like with like for the two years, but it is a plain mean of margins and is not the same calculation as the year-ahead forecast's 2026 estimate in the main README.

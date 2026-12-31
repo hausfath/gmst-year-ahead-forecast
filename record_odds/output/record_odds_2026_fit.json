@@ -36,7 +36,7 @@
    "n": 562
   }
  },
- "december_median_1981_2010": {
+ "december_median_1981_2010_before_bias_correction": {
   "copernicus": 1.1346827926312786,
   "hadcrut5": 1.0769219317729237,
   "gistemp": 1.1165107985950526,

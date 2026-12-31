@@ -65,9 +65,11 @@ def fit_response(live):
     return fit
 
 
-def simulate(live, era, fit, dec_shift=0.0):
+def simulate(live, era, fit, dec_shift=0.0, bias_correct=True):
     """Margin draws (2026 minus 2024, degC) per dataset and for the six-dataset mean.
-    dec_shift moves the ERA5 December projection (degC) for sensitivity tests."""
+    dec_shift moves the ERA5 December projection (degC) for sensitivity tests.
+    bias_correct adds each dataset's mean hindcast error (observed minus filled)
+    to its annual margin."""
     rng = np.random.default_rng(SEED)
     r26 = live[live.year == YEAR].set_index("month")
     a24 = live[live.year == RECORD_YEAR][COLS].mean()
@@ -95,6 +97,9 @@ def simulate(live, era, fit, dec_shift=0.0):
             e_prev, prev = d - f["beta0"] * dx, vals[m]
         margin[c] = np.mean([vals[m] for m in range(1, 13)], axis=0) - float(a24[c])
         info[c], dec_med[c] = last, float(np.median(vals[12]))
+    if bias_correct:
+        for c, e in hindcast_errors(live, fit, info).items():
+            margin[c] = margin[c] + e.mean()
     margin["blend"] = np.mean([margin[c] for c in COLS], axis=0)
     return margin, info, dec_med
 
@@ -357,11 +362,10 @@ def main():
             "december_+0.05C": table(simulate(live, era, fit, dec_shift=0.05)[0], info, sig),
             "december_-0.05C": table(simulate(live, era, fit, dec_shift=-0.05)[0], info, sig)}
     err = hindcast_errors(live, fit, info)
-    adj = {c: margin[c] + (err[c].mean() if c in err else 0.0) for c in COLS}
-    adj["blend"] = np.mean([adj[c] for c in COLS], axis=0)
-    sens["hindcast_bias_removed"] = table(adj, info, sig)
+    sens["no_bias_correction"] = table(simulate(live, era, fit, bias_correct=False)[0], info, sig)
     pd.DataFrame([{"dataset": NAMES[c], "mean_C": e.mean(), "sd_C": e.std(), "min_C": e.min(),
-                   "max_C": e.max()} for c, e in err.items()]).round(4).to_csv(
+                   "max_C": e.max(),
+                   "mean_2010_2025_C": e.loc[2010:].mean()} for c, e in err.items()]).round(4).to_csv(
         OUT / "record_odds_2026_hindcast.csv", index=False)
     s = pd.concat([t.assign(case=k)[["case", "dataset", "record_pct", "clear_record_pct",
                                       "statistical_tie_pct", "clearly_below_pct"]]
@@ -369,7 +373,7 @@ def main():
     s.round(1).to_csv(OUT / "record_odds_2026_sensitivities.csv", index=False)
     (OUT / "record_odds_2026_fit.json").write_text(json.dumps(
         {"fit": {k: {a: b for a, b in v.items() if a != "resid_2026"} for k, v in fit.items()},
-         "december_median_1981_2010": dec_med, "era5_december_1850_1900": dp}, indent=1))
+         "december_median_1981_2010_before_bias_correction": dec_med, "era5_december_1850_1900": dp}, indent=1))
     head = chart(df, era)
     chart_social(df, era)
     chart_margin(df, era)

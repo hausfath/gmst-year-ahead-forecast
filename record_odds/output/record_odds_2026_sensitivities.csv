@@ -1,36 +1,36 @@
 case,dataset,record_pct,clear_record_pct,statistical_tie_pct,clearly_below_pct
-sigma_x1.5,HadCRUT5,99.9,2.1,97.9,0.0
-sigma_x1.5,GISTEMP,100.0,62.5,37.5,0.0
-sigma_x1.5,NOAA,12.5,0.0,99.9,0.1
-sigma_x1.5,Berkeley Earth,100.0,65.4,34.6,0.0
+sigma_x1.5,HadCRUT5,99.8,1.4,98.6,0.0
+sigma_x1.5,GISTEMP,100.0,41.5,58.5,0.0
+sigma_x1.5,NOAA,8.5,0.0,99.9,0.1
+sigma_x1.5,Berkeley Earth,100.0,56.6,43.4,0.0
 sigma_x1.5,ERA5,0.0,0.0,100.0,0.0
-sigma_x1.5,JRA-3Q,100.0,8.3,91.7,0.0
+sigma_x1.5,JRA-3Q,100.0,0.5,99.5,0.0
 sigma_x1.5,Six-dataset average,100.0,0.0,100.0,0.0
-structural_floor,HadCRUT5,99.9,17.7,82.3,0.0
-structural_floor,GISTEMP,100.0,99.0,1.0,0.0
-structural_floor,NOAA,12.5,0.0,100.0,0.0
-structural_floor,Berkeley Earth,100.0,41.7,58.3,0.0
+structural_floor,HadCRUT5,99.8,14.2,85.8,0.0
+structural_floor,GISTEMP,100.0,96.0,4.0,0.0
+structural_floor,NOAA,8.5,0.0,100.0,0.0
+structural_floor,Berkeley Earth,100.0,32.8,67.2,0.0
 structural_floor,ERA5,0.0,0.0,100.0,0.0
 structural_floor,JRA-3Q,100.0,0.0,100.0,0.0
 structural_floor,Six-dataset average,100.0,0.0,100.0,0.0
-december_+0.05C,HadCRUT5,100.0,51.3,48.7,0.0
+december_+0.05C,HadCRUT5,99.9,44.7,55.3,0.0
 december_+0.05C,GISTEMP,100.0,100.0,0.0,0.0
-december_+0.05C,NOAA,38.4,0.0,99.6,0.4
+december_+0.05C,NOAA,30.3,0.0,99.3,0.7
 december_+0.05C,Berkeley Earth,100.0,100.0,0.0,0.0
 december_+0.05C,ERA5,9.5,0.0,100.0,0.0
-december_+0.05C,JRA-3Q,100.0,99.1,0.9,0.0
+december_+0.05C,JRA-3Q,100.0,88.8,11.2,0.0
 december_+0.05C,Six-dataset average,100.0,0.0,100.0,0.0
-december_-0.05C,HadCRUT5,99.6,22.4,77.6,0.0
-december_-0.05C,GISTEMP,100.0,99.5,0.5,0.0
-december_-0.05C,NOAA,2.2,0.0,85.5,14.5
-december_-0.05C,Berkeley Earth,100.0,99.5,0.5,0.0
+december_-0.05C,HadCRUT5,99.3,18.2,81.8,0.0
+december_-0.05C,GISTEMP,100.0,97.8,2.2,0.0
+december_-0.05C,NOAA,1.3,0.0,79.7,20.3
+december_-0.05C,Berkeley Earth,100.0,99.2,0.8,0.0
 december_-0.05C,ERA5,0.0,0.0,100.0,0.0
-december_-0.05C,JRA-3Q,100.0,36.4,63.6,0.0
+december_-0.05C,JRA-3Q,100.0,6.2,93.8,0.0
 december_-0.05C,Six-dataset average,100.0,0.0,100.0,0.0
-hindcast_bias_removed,HadCRUT5,99.8,29.8,70.2,0.0
-hindcast_bias_removed,GISTEMP,100.0,99.8,0.2,0.0
-hindcast_bias_removed,NOAA,8.5,0.0,95.5,4.5
-hindcast_bias_removed,Berkeley Earth,100.0,99.9,0.1,0.0
-hindcast_bias_removed,ERA5,0.0,0.0,100.0,0.0
-hindcast_bias_removed,JRA-3Q,100.0,43.6,56.4,0.0
-hindcast_bias_removed,Six-dataset average,100.0,0.0,100.0,0.0
+no_bias_correction,HadCRUT5,99.9,35.8,64.2,0.0
+no_bias_correction,GISTEMP,100.0,100.0,0.0,0.0
+no_bias_correction,NOAA,12.5,0.0,97.1,2.9
+no_bias_correction,Berkeley Earth,100.0,100.0,0.0,0.0
+no_bias_correction,ERA5,0.0,0.0,100.0,0.0
+no_bias_correction,JRA-3Q,100.0,84.8,15.2,0.0
+no_bias_correction,Six-dataset average,100.0,0.0,100.0,0.0

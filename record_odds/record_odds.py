@@ -37,7 +37,7 @@ Z90 = 1.645
 
 def load_inputs():
     live = pd.read_csv(DATA / "monthly_six_datasets_1981_2010.csv")
-    era = json.loads((DATA / "era5_dashboard_2026-12-27.json").read_text())
+    era = json.loads((DATA / "era5_dashboard_2026-12-31.json").read_text())
     sig = json.loads((DATA / "dataset_difference_sigma.json").read_text())
     return live, era, sig
 
@@ -136,12 +136,17 @@ def table(margin, info, sig, scale=1.0, floor=0.0):
         if k == "blend":       # between-dataset scatter is a floor for the average only
             sd = max(sd, sig["structural_sigma_lag2"])
         m = margin[k]
+        # projection spread plus the dataset's own uncertainty on a two-year difference
+        # (scaled so that 5-95% of the second term is +/- crit * sigma_d)
+        tot = m + np.random.default_rng(SEED + 1).normal(0, s["crit"] * sd / Z90, N)
         rows.append({"key": k, "dataset": NAMES[k],
                      "observed_through": MONTHS[info[k] - 1] if k in info else "",
                      **classify(m, sd, s["crit"]),
                      "median_margin_C": float(np.median(m)),
                      "margin_p05_C": float(np.quantile(m, .05)),
                      "margin_p95_C": float(np.quantile(m, .95)),
+                     "total_p05_C": float(np.quantile(tot, .05)),
+                     "total_p95_C": float(np.quantile(tot, .95)),
                      "sigma_d_C": sd, "sigma_source": s["source"]})
     return pd.DataFrame(rows)
 
@@ -199,6 +204,71 @@ def chart_social(df, era):
              f"Data as of {asof}. Analysis: Zeke Hausfather", fontsize=12.5, color=muted,
              va="bottom", linespacing=1.4)
     fig.savefig(FIG / "record_odds_2026_social.png", dpi=150, facecolor="white")
+    plt.close(fig)
+
+
+def chart_margin(df, era):
+    """Social figure: 2026 minus the 2024 record, with projection and total uncertainty."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    red, blue, navy, ink, muted = "#C7432B", "#2f7fbf", "#0b4572", "#222222", "#666666"
+    plt.rcParams.update({"font.family": ["PT Sans", "DejaVu Sans"]})
+    per = df[df.key != "blend"].sort_values("median_margin_C", ascending=False)
+    d = pd.concat([per, df[df.key == "blend"]])
+    yy = np.r_[np.arange(len(per), 0, -1) + 0.45, 0.0]
+    fig = plt.figure(figsize=(10.8, 10.8), dpi=150)
+    ax = fig.add_axes([0.235, 0.252, 0.565, 0.513])
+    for s in ax.spines.values():
+        s.set_visible(False)
+    x0, x1, y0, y1 = -0.045, 0.095, -0.6, yy[0] + 0.6
+    ax.set_xlim(x0, x1)
+    ax.set_ylim(y0, y1)
+    ax.axvspan(0, x1, color="#fbeeea", lw=0, zorder=0)
+    ax.axvspan(x0, 0, color="#ecf3f9", lw=0, zorder=0)
+    ax.axvline(0, color=ink, lw=2.2, zorder=1)
+    ax.axhline(0.72, color="white", lw=4, zorder=1.5)
+    for y, r in zip(yy, d.itertuples()):
+        c = navy if r.key == "blend" else (red if r.median_margin_C > 0 else blue)
+        ax.plot([r.total_p05_C, r.total_p95_C], [y, y], color=c, lw=15, alpha=0.30, solid_capstyle="butt", zorder=2)
+        ax.plot([r.margin_p05_C, r.margin_p95_C], [y, y], color=c, lw=15, alpha=0.75, solid_capstyle="butt", zorder=3)
+        ax.scatter(r.median_margin_C, y, s=250, color=c, edgecolor="white", lw=2.2, zorder=4)
+        ax.text(1.17, y, f"{r.median_margin_C:+.3f}°C".replace("-", "\u2212"), transform=ax.get_yaxis_transform(),
+                ha="center", va="center", fontsize=20, fontweight="bold", color=c)
+    ax.text(1.17, y1 + 0.12, "2026 minus\n2024", transform=ax.get_yaxis_transform(), ha="center", va="bottom",
+            fontsize=14, color=muted, linespacing=1.15)
+    ax.text(0.002, y1 + 0.12, "Warmer than 2024 \u2192", ha="left", va="bottom", fontsize=16, color=red, fontweight="bold")
+    ax.text(-0.002, y1 + 0.12, "\u2190 Cooler", ha="right", va="bottom", fontsize=16, color=blue, fontweight="bold")
+    ticks = [-0.04, -0.02, 0, 0.02, 0.04, 0.06, 0.08]
+    ax.set_xticks(ticks, ["2024\nrecord" if v == 0 else f"{v:+.2f}".replace("-", "\u2212") for v in ticks],
+                  fontsize=14, color=muted)
+    ax.set_xlabel("2026 annual temperature minus 2024 (°C)", fontsize=15, color=muted, labelpad=8)
+    ax.set_yticks(yy, d.dataset, fontsize=19, color=ink)
+    ax.get_yticklabels()[-1].set_fontweight("bold")
+    ax.tick_params(length=0, pad=8)
+    words = ["none", "one", "two", "three", "four", "five", "all six"]
+    n = int((per.record_pct > 99).sum())
+    fig.text(0.035, 0.968, f"2026 is set to be the hottest year on record\nin {words[n]} of six global temperature datasets",
+             fontsize=28, color=ink, fontweight="bold", va="top", linespacing=1.15)
+    fig.text(0.035, 0.864, "How far each dataset's 2026 estimate sits above or below its own 2024 record",
+             fontsize=17.5, color=muted, va="top")
+    kx = fig.add_axes([0.035, 0.112, 0.93, 0.04])
+    kx.set_xlim(0, 100)
+    kx.set_ylim(0, 1)
+    kx.axis("off")
+    g = "#555555"
+    kx.scatter(1.5, .5, s=170, color=g, edgecolor="white")
+    kx.text(3.7, .5, "Central estimate", va="center", fontsize=14, color=ink)
+    kx.plot([24, 29], [.5, .5], color=g, lw=13, alpha=0.75, solid_capstyle="butt")
+    kx.text(30.3, .5, "Range from months not yet in", va="center", fontsize=14, color=ink)
+    kx.plot([62, 67], [.5, .5], color=g, lw=13, alpha=0.30, solid_capstyle="butt")
+    kx.text(68.3, .5, "Plus measurement uncertainty", va="center", fontsize=14, color=ink)
+    lag = "; ".join(f"{r.dataset} to {r.observed_through}" for r in per.itertuples() if r.observed_through != "November")
+    asof = f"{pd.Timestamp(era['as_of']):%-d %B %Y}"
+    fig.text(0.035, 0.025, f"Ranges are 5–95%. Monthly data to November ({lag}), with the rest projected from ERA5 daily data and ECMWF "
+             "forecasts.\nMeasurement uncertainty is for the difference between two years, estimated from ensembles of each dataset "
+             f"or a related one.\nData as of {asof}. Analysis: Zeke Hausfather", fontsize=12, color=muted, va="bottom", linespacing=1.4)
+    fig.savefig(FIG / "record_margin_2026_social.png", dpi=150, facecolor="white")
     plt.close(fig)
 
 
@@ -302,6 +372,7 @@ def main():
          "december_median_1981_2010": dec_med, "era5_december_1850_1900": dp}, indent=1))
     head = chart(df, era)
     chart_social(df, era)
+    chart_margin(df, era)
     pd.set_option("display.width", 220)
     print(df.drop(columns=["key", "sigma_source"]).round(3).to_string(index=False))
     print(s.round(1).pivot(index="dataset", columns="case", values="record_pct").to_string())
